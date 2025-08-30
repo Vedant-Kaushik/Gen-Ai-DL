@@ -2,22 +2,27 @@ import streamlit as st
 import backend_chatmodel as backend
 from langchain_core.messages import HumanMessage
 import uuid
+from langsmith import traceable
+
 
 # *********************************** Utility Functions ***********************************
-
+@traceable(name='generate_thread_id')
 def generate_thread_id():
     return str(uuid.uuid4())
 
+@traceable(name='reset_chat')
 def reset_chat():
     thread_id = generate_thread_id()
     st.session_state['thread_id'] = thread_id
     add_thread(thread_id)
     st.session_state['message_history'] = []
 
+@traceable(name='add_thread')
 def add_thread(thread_id):
     if thread_id not in st.session_state['chat_threads']:
         st.session_state['chat_threads'].append(thread_id)
 
+@traceable(name='load_conversation')
 def load_conversation(thread_id):
     try:
         messages = backend.chatbot.get_state(config={'configurable': {'thread_id': thread_id}}).values['messages']
@@ -80,6 +85,7 @@ if user_input:
 
     # Call LangGraph backend
     CONFIG = {'configurable': {'thread_id': st.session_state['thread_id']}}
+    
     with st.chat_message("assistant"):
         ai_response = st.write_stream(
             chunk.content for chunk, _ in backend.chatbot.stream(

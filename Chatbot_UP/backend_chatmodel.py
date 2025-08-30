@@ -6,6 +6,8 @@ from langgraph.graph.message import add_messages
 from dotenv import load_dotenv 
 from langgraph.checkpoint.sqlite import SqliteSaver
 import sqlite3
+from langchain_community.tools import DuckDuckGoSearchRun
+from langgraph.prebuilt import ToolNode, tools_condition
 
 load_dotenv()
 llm=ChatGoogleGenerativeAI(model='gemini-1.5-flash')
@@ -17,6 +19,10 @@ class ChatState(TypedDict):
 conn = sqlite3.connect(database="checkpoints.db", check_same_thread=False)
 checkpointer = SqliteSaver(conn)
 
+#tools
+tools=[DuckDuckGoSearchRun(region='us-en')]
+llm_tools=llm.bind_tools(tools)
+
 def retrieve_all_threads():
     all_threads = set()
     for checkpoint in checkpointer. list(None):
@@ -24,7 +30,7 @@ def retrieve_all_threads():
     return list(all_threads)
 
 def chat_node(state: ChatState):
-
+    ''' return output in proper human readable format '''
     # take user query from state
     messages = state['messages']
 
@@ -34,14 +40,17 @@ def chat_node(state: ChatState):
     # response store state
     return {'messages': [response]}
 
+tool_node=ToolNode(tools=tools) 
+
 def graph():
     graph = StateGraph(ChatState)
 
     # add nodes
     graph.add_node('chat_node', chat_node)
-
+    graph.add_node('tools',tool_node)
     graph.add_edge(START, 'chat_node')
-    graph.add_edge('chat_node', END)
+    graph.add_conditional_edges('chat_node',tools_condition)
+    graph.add_edge('tools','chat_node') 
     
     workflow = graph.compile(checkpointer=checkpointer)
     return workflow
