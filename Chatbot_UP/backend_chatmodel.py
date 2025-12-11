@@ -7,7 +7,39 @@ from dotenv import load_dotenv
 from langgraph.checkpoint.sqlite import SqliteSaver
 import sqlite3
 from langchain_community.tools import DuckDuckGoSearchRun
-from langgraph.prebuilt import ToolNode, tools_condition
+from langgraph.prebuilt.tool_node import ToolNode, tools_condition
+import asyncio
+from langchain_mcp_adapters.client import MultiServerMCPClient
+from langchain_community.vectorstores import Chroma
+from langchain_core.tools import tool
+from langchain_community.document_loaders import PyPDFLoader
+from langchain.text_splitter import RecursiveCharacterTextSplitter
+
+
+SERVERS = { 
+    "vscode-mcp-server": {
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["mcp-remote@next", "http://localhost:3000/mcp"],
+      "env": {}
+    },
+    "github": {
+      "transport": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e",
+        "GITHUB_PERSONAL_ACCESS_TOKEN",
+        "ghcr.io/github/github-mcp-server"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "github_pat_.....yObPsQESNHVKRZXHoJHxnFGf"
+      }
+    }
+}
+client = MultiServerMCPClient(SERVERS)
 
 load_dotenv()
 llm=ChatGoogleGenerativeAI(model='gemini-1.5-flash')
