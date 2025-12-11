@@ -35,7 +35,7 @@ SERVERS = {
         "ghcr.io/github/github-mcp-server"
       ],
       "env": {
-        "GITHUB_PERSONAL_ACCESS_TOKEN": "github_pat_.....yObPsQESNHVKRZXHoJHxnFGf"
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "github_pat_.......PsQESNHVKRZXHoJHxnFGf"
       }
     }
 }
